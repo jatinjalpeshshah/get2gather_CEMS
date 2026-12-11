@@ -190,7 +190,9 @@ export default function EventsPage() {
         };
 
         init();
-        const interval = setInterval(init, 5000); // Auto-refresh every 5s
+        const interval = setInterval(() => {
+            if (!document.hidden) init();
+        }, 30000); // Auto-refresh every 30s when visible
         return () => clearInterval(interval);
     }, []);
 

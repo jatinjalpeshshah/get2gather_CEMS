@@ -26,7 +26,9 @@ export default function AdminEventsPage() {
 
     useEffect(() => {
         fetchEvents();
-        const interval = setInterval(fetchEvents, 5000); // Auto-refresh every 5s
+        const interval = setInterval(() => {
+            if (!document.hidden) fetchEvents();
+        }, 30000); // Auto-refresh every 30s when visible
         return () => clearInterval(interval);
     }, []);
 

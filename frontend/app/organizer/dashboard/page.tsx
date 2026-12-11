@@ -50,7 +50,9 @@ export default function OrganizerDashboard() {
             }
         };
         fetchData();
-        const interval = setInterval(fetchData, 5000); // Auto-refresh every 5s
+        const interval = setInterval(() => {
+            if (!document.hidden) fetchData();
+        }, 30000); // Auto-refresh every 30s when visible
         return () => clearInterval(interval);
     }, []);
 

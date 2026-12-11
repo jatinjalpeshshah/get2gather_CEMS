@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 export default function ParticleBackground() {
     return (
         <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none bg-neutral-950">
-             {[...Array(50)].map((_, i) => (
+             {[...Array(15)].map((_, i) => (
                 <Particle key={i} />
             ))}
         </div>
@@ -37,7 +37,7 @@ function Particle() {
 
     return (
         <motion.div
-            className={`absolute rounded-full ${props.color} blur-[1px]`} // Reduced blur for visibility
+            className={`absolute rounded-full ${props.color}`}
             initial={{ 
                 x: props.x, 
                 y: props.y,
@@ -59,7 +59,7 @@ function Particle() {
             style={{
                 width: props.size + "px",
                 height: props.size + "px",
-                boxShadow: "0 0 10px currentColor" // Add glow
+                willChange: "transform, opacity"
             }}
         />
     );

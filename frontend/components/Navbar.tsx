@@ -4,9 +4,30 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import NotificationCenter from '@/components/NotificationCenter';
+import iconImg from '@/app/icon.png';
 
-export default function Navbar() {
+export interface NavItem {
+    name: string;
+    href: string;
+    icon: string;
+}
+
+const DEFAULT_NAV_ITEMS: NavItem[] = [
+    { name: 'Dashboard', href: '/student/dashboard', icon: '🏠' },
+    { name: 'Events', href: '/student/events', icon: '🎉' },
+    { name: 'Feeds', href: '/student/feeds', icon: '📰' },
+    { name: 'Calendar', href: '/student/calendar', icon: '📅' },
+    { name: 'Leaderboard', href: '/student/leaderboard', icon: '🏆' },
+    { name: 'Profile', href: '/student/profile', icon: '👤' },
+];
+
+export default function Navbar({
+    navItems = DEFAULT_NAV_ITEMS,
+    homeHref = '/student/dashboard',
+}: {
+    navItems?: NavItem[];
+    homeHref?: string;
+}) {
     const pathname = usePathname();
     const router = useRouter();
     const [scrolled, setScrolled] = useState(false);
@@ -22,17 +43,9 @@ export default function Navbar() {
 
     const handleLogout = () => {
         localStorage.removeItem('token');
+        localStorage.removeItem('user');
         router.push('/login');
     };
-
-    const navItems = [
-        { name: 'Dashboard', href: '/student/dashboard', icon: '🏠' },
-        { name: 'Events', href: '/student/events', icon: '🎉' },
-        { name: 'Feeds', href: '/student/feeds', icon: '📰' },
-        { name: 'Calendar', href: '/student/calendar', icon: '📅' },
-        { name: 'Leaderboard', href: '/student/leaderboard', icon: '🏆' },
-        { name: 'Profile', href: '/student/profile', icon: '👤' },
-    ];
 
     return (
         <nav
@@ -42,10 +55,12 @@ export default function Navbar() {
         >
             <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
                 {/* Logo */}
-                <Link href="/student/dashboard" className="flex items-center gap-2 group">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-xl shadow-lg shadow-primary/20 group-hover:scale-105 transition-transform">
-                        🎓
-                    </div>
+                <Link href={homeHref} className="flex items-center gap-2 group">
+                    <img
+                        src={iconImg.src}
+                        alt="Get2Gather"
+                        className="w-10 h-10 rounded-xl object-cover shadow-lg shadow-primary/20 group-hover:scale-105 transition-transform"
+                    />
                     <span className="text-xl font-bold bg-gradient-to-r from-white to-neutral-400 bg-clip-text text-transparent">
                         Get2Gather
                     </span>

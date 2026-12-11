@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import React from 'react';
 import { Toaster } from "@/components/ui/sonner";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
-import SplashScreen from "@/components/SplashScreen";
 
 export const metadata: Metadata = {
     title: "Get2Gather",
@@ -32,7 +30,6 @@ export default function RootLayout({
             <body className="antialiased">
                 <ParticleBackground />
                 <ServiceWorkerRegister />
-                <SplashScreen />
                 <div className="relative z-10 w-full min-h-screen">
                     {children}
                 </div>

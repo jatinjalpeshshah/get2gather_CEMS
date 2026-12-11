@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import api from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import MotionWrapper from '@/components/MotionWrapper';
-import { Html5QrcodeScanner } from 'html5-qrcode';
+import type { Html5QrcodeScanner } from 'html5-qrcode';
 import { getEventStatus, isScanEligible, parseEventDate } from '@/lib/dateUtils';
 
 interface Event {
@@ -38,10 +38,21 @@ export default function OrganizerScanPage() {
     const [canScan, setCanScan] = useState(false);
     const [timeMessage, setTimeMessage] = useState('');
     const [activeTab, setActiveTab] = useState<'active' | 'upcoming' | 'completed'>('active');
+    const [loadingEvents, setLoadingEvents] = useState(true);
     const [showCamera, setShowCamera] = useState(false);
     const scannerRef = useRef<Html5QrcodeScanner | null>(null);
 
     useEffect(() => {
+        try {
+            const cached = sessionStorage.getItem('organizer_my_events_cache');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) {
+                    setEvents(parsed);
+                    setLoadingEvents(false);
+                }
+            }
+        } catch {}
         fetchOrganizerEvents();
     }, []);
 
@@ -54,10 +65,14 @@ export default function OrganizerScanPage() {
     }, [selectedEvent]);
 
     useEffect(() => {
+        let cancelled = false;
+        let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
         if (showCamera && !scannerRef.current) {
-            // Initialize scanner
-            setTimeout(() => {
-                const scanner = new Html5QrcodeScanner(
+            timeoutId = setTimeout(async () => {
+                const { Html5QrcodeScanner: Scanner } = await import('html5-qrcode');
+                if (cancelled) return;
+                const scanner = new Scanner(
                     "reader",
                     { fps: 10, qrbox: { width: 250, height: 250 } },
                     false
@@ -65,9 +80,11 @@ export default function OrganizerScanPage() {
                 scanner.render(handleCameraScan, (err) => console.log(err));
                 scannerRef.current = scanner;
             }, 100);
-        } 
-        
+        }
+
         return () => {
+            cancelled = true;
+            if (timeoutId) clearTimeout(timeoutId);
             if (!showCamera && scannerRef.current) {
                 scannerRef.current.clear().catch(console.error);
                 scannerRef.current = null;
@@ -78,10 +95,16 @@ export default function OrganizerScanPage() {
     const fetchOrganizerEvents = async () => {
         try {
             const response = await api.get('/events/my'); // Use updated endpoint
-            setEvents(Array.isArray(response.data) ? response.data : []);
+            const data = Array.isArray(response.data) ? response.data : [];
+            setEvents(data);
+            try {
+                sessionStorage.setItem('organizer_my_events_cache', JSON.stringify(data));
+            } catch {}
         } catch (error) {
             console.error('Failed to fetch events:', error);
             setEvents([]);
+        } finally {
+            setLoadingEvents(false);
         }
     };
 
@@ -155,19 +178,19 @@ export default function OrganizerScanPage() {
     };
 
     // Categorize Events
-    const categorizedEvents = {
+    const categorizedEvents = useMemo(() => ({
         active: sortEvents(events.filter(e => {
             const status = getEventStatus(e);
             return status === 'Active' || (status === 'Upcoming' && isScanEligible(e).eligible);
         }), true), // Ascending (Soonest first)
-        
+
         upcoming: sortEvents(events.filter(e => {
             const status = getEventStatus(e);
             return status === 'Upcoming' && !isScanEligible(e).eligible;
         }), true), // Ascending (Soonest first)
-        
+
         completed: sortEvents(events.filter(e => getEventStatus(e) === 'Completed'), false) // Descending (Newest first)
-    };
+    }), [events]);
 
     return (
         <MotionWrapper className="max-w-7xl mx-auto min-h-screen pb-20">
@@ -201,7 +224,10 @@ export default function OrganizerScanPage() {
                         </div>
 
                         <div className="space-y-3 overflow-y-auto flex-1 pr-2 custom-scrollbar">
-                            {categorizedEvents[activeTab].length === 0 && (
+                            {loadingEvents && events.length === 0 && (
+                                <p className="text-center text-neutral-500 py-10 text-sm">Loading events...</p>
+                            )}
+                            {!loadingEvents && categorizedEvents[activeTab].length === 0 && (
                                 <p className="text-center text-neutral-500 py-10 text-sm">No {activeTab} events found.</p>
                             )}
                             {categorizedEvents[activeTab].map(event => (

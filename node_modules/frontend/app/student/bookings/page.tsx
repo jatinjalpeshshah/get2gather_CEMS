@@ -35,7 +35,9 @@ export default function StudentBookingsPage() {
             }
         };
         fetchBookings();
-        const interval = setInterval(fetchBookings, 5000); // Auto-refresh every 5s
+        const interval = setInterval(() => {
+            if (!document.hidden) fetchBookings();
+        }, 30000); // Auto-refresh every 30s when visible
         return () => clearInterval(interval);
     }, []);
 

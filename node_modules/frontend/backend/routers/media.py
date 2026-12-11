@@ -91,15 +91,19 @@ async def get_pending_media(current_user: User = Depends(get_current_user), db: 
 
 
 
-from supabase import create_client, Client
+try:
+    from supabase import create_client, Client
+except ImportError:
+    create_client = None
+    Client = None
 
 # Initialize Supabase (ensure vars are in .env)
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 
 # Create client if credentials exist
-supabase: Client = None
-if SUPABASE_URL and SUPABASE_KEY:
+supabase = None
+if create_client and SUPABASE_URL and SUPABASE_KEY:
     try:
         supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
     except Exception as e:

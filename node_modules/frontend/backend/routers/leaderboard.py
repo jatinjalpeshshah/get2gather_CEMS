@@ -44,19 +44,18 @@ async def get_leaderboard(
     result = db.execute(query)
     rows = result.all() # Returns list of Rows
     
+    from points_utils import calculate_bulk_student_points, calculate_gamification
+    points_by_student = calculate_bulk_student_points(db, rows)
+
     leaderboard = []
-    
+
     for row in rows:
-        # Calculate Score (Centralized)
-        from points_utils import calculate_student_points, calculate_gamification
-        points_data = calculate_student_points(db, row.id, row.user_id)
-        
+        points_data = points_by_student[row.id]
         score = points_data["available_points"]
-        
+
         # Calculate Gamification (Centralized)
-        student_obj = row # row works as object because of select columns
-        gamification_data = calculate_gamification(student_obj, points_data)
-        
+        gamification_data = calculate_gamification(row, points_data)
+
         leaderboard.append({
             "student_id": row.id,
             "student_name": row.name,

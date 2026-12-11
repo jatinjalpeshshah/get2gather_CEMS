@@ -64,10 +64,12 @@ export default function NotificationCenter({ children }: { children?: React.Reac
         fetchUnreadCount();
         fetchNotifications();
 
-        // Poll every 30 seconds
+        // Poll every 30 seconds when tab is visible
         const interval = setInterval(() => {
-            fetchUnreadCount();
-            fetchNotifications();
+            if (!document.hidden) {
+                fetchUnreadCount();
+                fetchNotifications();
+            }
         }, 30000);
 
         return () => clearInterval(interval);

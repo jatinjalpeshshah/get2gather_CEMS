@@ -49,6 +49,55 @@ def calculate_student_points(db, student_id: int, user_id: int):
         "volunteer_count": volunteer_count
     }
 
+def calculate_bulk_student_points(db, student_rows):
+    """
+    Batch-calculate points for a list of students in 3 aggregated queries
+    instead of 4*N individual queries.
+    Each item in student_rows must have `.id`, `.user_id`, and optionally `.spent_points`.
+    Returns a dict keyed by student_id.
+    """
+    bookings_map = dict(
+        db.execute(
+            select(Booking.student_id, func.count(Booking.id))
+            .where(Booking.attended == True)
+            .group_by(Booking.student_id)
+        ).all()
+    )
+    posts_map = dict(
+        db.execute(
+            select(FeedPost.user_id, func.count(FeedPost.id))
+            .group_by(FeedPost.user_id)
+        ).all()
+    )
+    volunteer_map = dict(
+        db.execute(
+            select(Volunteer.user_id, func.count(Volunteer.id))
+            .where(Volunteer.status == "Approved", Volunteer.attended == True)
+            .group_by(Volunteer.user_id)
+        ).all()
+    )
+
+    results = {}
+    for s in student_rows:
+        spent_points = getattr(s, "spent_points", 0) or 0
+        bookings_count = bookings_map.get(s.id, 0)
+        posts_count = posts_map.get(s.user_id, 0)
+        volunteer_count = volunteer_map.get(s.user_id, 0)
+        total_points = (
+            (bookings_count * POINTS_PER_BOOKING)
+            + (posts_count * POINTS_PER_POST)
+            + (volunteer_count * POINTS_PER_VOLUNTEER)
+        )
+        results[s.id] = {
+            "total_points": total_points,
+            "spent_points": spent_points,
+            "available_points": total_points - spent_points,
+            "bookings_count": bookings_count,
+            "posts_count": posts_count,
+            "volunteer_count": volunteer_count,
+        }
+    return results
+
 def calculate_gamification(student, points_data):
     """
     Calculate dynamic title and badges based on points and activity.

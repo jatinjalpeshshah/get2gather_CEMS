@@ -28,35 +28,22 @@ async def get_student_stats(current_user: User = Depends(get_current_user), db: 
         if not student:
             raise HTTPException(status_code=404, detail="Student profile not found")
 
-        # Count bookings - CONFIRMED ATTENDANCE ONLY
-        print(f"DEBUG: Counting bookings for student_id: {student.id}")
-        booking_res = db.execute(select(func.count(Booking.id)).where(Booking.student_id == student.id, Booking.attended == True))
-        total_bookings = booking_res.scalar() or 0
-        print(f"DEBUG: Total bookings found: {total_bookings}")
+        # Batch-compute points for all students in 4 queries total (avoids 4*N N+1 queries)
+        from points_utils import calculate_bulk_student_points
+        all_students = db.execute(select(Student.id, Student.user_id, Student.spent_points)).all()
+        points_by_student = calculate_bulk_student_points(db, all_students)
 
-        # Count volunteer - CONFIRMED ATTENDANCE ONLY
-        volunteer_res = db.execute(select(func.count(Volunteer.id)).where(Volunteer.user_id == current_user.id, Volunteer.status == "Approved", Volunteer.attended == True))
-        total_volunteer = volunteer_res.scalar() or 0
+        current_points = points_by_student.get(student.id, {})
+        total_bookings = current_points.get("bookings_count", 0)
+        total_volunteer = current_points.get("volunteer_count", 0)
+        total_posts = current_points.get("posts_count", 0)
 
-        # Count posts
-        from models import FeedPost
-        posts_res = db.execute(select(func.count(FeedPost.id)).where(FeedPost.user_id == current_user.id))
-        total_posts = posts_res.scalar() or 0
-
-        # Calculate Rank (Simplified: Calculate score for all, sort, find index)
-        # In production, use a window function or cached leaderboard.
-        all_students_res = db.execute(select(Student.id, Student.user_id))
-        all_students = all_students_res.all()
-        
-        scores = []
-        for s in all_students:
-            # Calculate Score (Centralized)
-            from points_utils import calculate_student_points
-            points_data = calculate_student_points(db, s.id, s.user_id)
-            scores.append({"id": s.id, "score": points_data["available_points"]})
-        
+        scores = [
+            {"id": s.id, "score": points_by_student[s.id]["available_points"]}
+            for s in all_students
+        ]
         scores.sort(key=lambda x: x["score"], reverse=True)
-        
+
         rank = 0
         for i, entry in enumerate(scores):
             if entry["id"] == student.id:

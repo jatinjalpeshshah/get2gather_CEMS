@@ -96,6 +96,9 @@ export default function FeedPage() {
                     comments: organizeComments(post.comments || [])
                 }));
                 setPosts(processedPosts);
+                try {
+                    sessionStorage.setItem('student_feed_cache', JSON.stringify(processedPosts));
+                } catch {}
             }
         } catch (err) {
             console.error(err);
@@ -186,6 +189,16 @@ export default function FeedPage() {
     };
 
     useEffect(() => {
+        try {
+            const cached = sessionStorage.getItem('student_feed_cache');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) {
+                    setPosts(parsed);
+                    setLoading(false);
+                }
+            }
+        } catch {}
         fetchPosts();
     }, []);
 

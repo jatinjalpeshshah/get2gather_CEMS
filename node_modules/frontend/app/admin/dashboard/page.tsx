@@ -28,7 +28,9 @@ export default function AdminDashboard() {
             }
         };
         fetchStats();
-        const interval = setInterval(fetchStats, 5000); // Auto-refresh every 5s
+        const interval = setInterval(() => {
+            if (!document.hidden) fetchStats();
+        }, 30000); // Auto-refresh every 30s when visible
         return () => clearInterval(interval);
     }, []);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import api from '@/lib/api';
 import Link from 'next/link';
 import MotionWrapper from '@/components/MotionWrapper';
@@ -83,13 +83,28 @@ const EventCardCarousel = ({ event }: { event: Event }) => {
 export default function MyEventsPage() {
     const [events, setEvents] = useState<Event[]>([]);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<'active' | 'upcoming' | 'completed'>('upcoming');
+    const [activeTab, setActiveTab] = useState<'active' | 'upcoming' | 'completed'>('active');
 
     useEffect(() => {
+        try {
+            const cached = sessionStorage.getItem('organizer_my_events_cache');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed)) {
+                    setEvents(parsed);
+                    setLoading(false);
+                }
+            }
+        } catch {}
+
         const fetchEvents = async () => {
             try {
                 const response = await api.get('/events/my');
-                setEvents(response.data);
+                const data = Array.isArray(response.data) ? response.data : [];
+                setEvents(data);
+                try {
+                    sessionStorage.setItem('organizer_my_events_cache', JSON.stringify(data));
+                } catch {}
             } catch (error) {
                 console.error('Failed to fetch events:', error);
             } finally {
@@ -98,36 +113,48 @@ export default function MyEventsPage() {
         };
 
         fetchEvents();
-        const interval = setInterval(fetchEvents, 5000); // Poll every 5 seconds
+        const interval = setInterval(() => {
+            if (!document.hidden) fetchEvents();
+        }, 30000); // Poll every 30s when visible
 
         return () => clearInterval(interval);
     }, []);
 
-    const filteredEvents = events.filter(event => {
-        const status = getEventStatus(event);
-        const scanStatus = isScanEligible(event);
-        
-        if (activeTab === 'active') {
-            return status === 'Active' || (status === 'Upcoming' && scanStatus.eligible);
+    const categorizedEvents = useMemo(() => {
+        const sortByDate = (list: Event[], asc: boolean) =>
+            [...list].sort((a, b) => {
+                const dateA = parseEventDate(a.date, a.time);
+                const dateB = parseEventDate(b.date, b.time);
+                if (!dateA && !dateB) return 0;
+                if (!dateA) return 1;
+                if (!dateB) return -1;
+                return asc ? dateA.getTime() - dateB.getTime() : dateB.getTime() - dateA.getTime();
+            });
+
+        const active: Event[] = [];
+        const upcoming: Event[] = [];
+        const completed: Event[] = [];
+
+        for (const event of events) {
+            const status = getEventStatus(event);
+            const scanStatus = isScanEligible(event);
+            if (status === 'Active' || (status === 'Upcoming' && scanStatus.eligible)) {
+                active.push(event);
+            } else if (status === 'Upcoming') {
+                upcoming.push(event);
+            } else if (status === 'Completed') {
+                completed.push(event);
+            }
         }
-        if (activeTab === 'upcoming') {
-            return status === 'Upcoming' && !scanStatus.eligible;
-        }
-        return status.toLowerCase() === activeTab;
-    }).sort((a, b) => {
-        const dateA = parseEventDate(a.date, a.time);
-        const dateB = parseEventDate(b.date, b.time);
-        
-        // Safety check
-        if (!dateA && !dateB) return 0;
-        if (!dateA) return 1;
-        if (!dateB) return -1; 
-        
-        // Sort: Active/Upcoming asc (soonest first), Completed desc (latest first)
-        return activeTab === 'completed' 
-            ? dateB.getTime() - dateA.getTime() // Newest completed first
-            : dateA.getTime() - dateB.getTime(); // Soonest upcoming/active first
-    });
+
+        return {
+            active: sortByDate(active, true),
+            upcoming: sortByDate(upcoming, true),
+            completed: sortByDate(completed, false),
+        };
+    }, [events]);
+
+    const filteredEvents = categorizedEvents[activeTab];
 
     if (loading) return (
         <div className="min-h-[60vh] flex items-center justify-center">

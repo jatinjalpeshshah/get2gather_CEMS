@@ -1,4 +1,5 @@
 @echo off
+cd /d "%~dp0"
 echo ====================================
 echo Starting Get2Gather Project
 echo ====================================
@@ -21,14 +22,14 @@ if not exist "frontend" (
 
 REM Start Backend
 echo Starting Backend Server (Port 8000)...
-start "Get2Gather Backend" cmd /k "cd frontend/backend && .\venv_new\Scripts\activate && uvicorn main:app --reload"
+start "Get2Gather Backend" /D "%~dp0frontend\backend" cmd /k ".\venv\Scripts\python.exe -m uvicorn main:app --reload"
 
 REM Wait a bit for backend to start
 timeout /t 3 /nobreak >nul
 
 REM Start Frontend
 echo Starting Frontend Server (Port 3000)...
-start "Get2Gather Frontend" cmd /k "cd frontend && npm run dev"
+start "Get2Gather Frontend" /D "%~dp0frontend" cmd /k "npm run dev"
 
 echo.
 echo ====================================
