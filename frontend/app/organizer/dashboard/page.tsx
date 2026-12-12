@@ -42,7 +42,7 @@ export default function OrganizerDashboard() {
                     totalVolunteers: statsRes.data.total_volunteers
                 });
                 setOrganizerName(userRes.data.name || 'Organizer');
-                setEvents(eventsRes.data || []);
+                setEvents(Array.isArray(eventsRes.data) ? eventsRes.data : []);
             } catch (error) {
                 console.error('Failed to fetch data', error);
             } finally {
