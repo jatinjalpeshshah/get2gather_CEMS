@@ -26,7 +26,7 @@ export default function NotificationsPage() {
         try {
             setIsLoading(true);
             const res = await api.get('/notifications/');
-            setNotifications(Array.isArray(res.data) ? res.data : []);
+            setNotifications(res.data);
         } catch (error) {
             console.error("Failed to fetch notifications", error);
             // toast.error("Failed to load notifications"); // Optional: don't spam user on load
