@@ -15,11 +15,8 @@ import { getEventStatus } from '@/lib/dateUtils';
 // ... existing imports
 
 export default function AnalyticsCharts({ events }: AnalyticsChartsProps) {
-  // API errors can return objects instead of event arrays.
-  const safeEvents = Array.isArray(events) ? events : [];
-
   // 1. Process Data for "Tickets per Event" (Recent Completed Events only)
-  const ticketData = safeEvents
+  const ticketData = events
     .filter(event => getEventStatus(event) === 'Completed') // Use frontend calc status
     .sort((a, b) => {
         // Sort by Date Descending (Newest First)
@@ -41,8 +38,8 @@ export default function AnalyticsCharts({ events }: AnalyticsChartsProps) {
     }));
 
   // 2. Process Data for "Volunteers vs Attendees" (Aggregate - ALL Events)
-  const totalAttendees = safeEvents.reduce((acc, curr) => acc + (curr.attended_count || 0), 0);
-  const totalVolunteers = safeEvents.reduce((acc, curr) => acc + (curr.volunteer_count || 0), 0);
+  const totalAttendees = events.reduce((acc, curr) => acc + (curr.attended_count || 0), 0);
+  const totalVolunteers = events.reduce((acc, curr) => acc + (curr.volunteer_count || 0), 0);
   
   const pieData = [
     { name: 'Attendees', value: totalAttendees },
