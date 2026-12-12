@@ -32,7 +32,8 @@ export default function EventReviewsPage() {
                 const bookingsRes = await api.get(`/events/${params.id}/bookings`);
                 
                 // Filter only those with ratings or reviews
-                const reviewsData = bookingsRes.data
+                const bookingRows = Array.isArray(bookingsRes.data) ? bookingsRes.data : [];
+                const reviewsData = bookingRows
                     .filter((b: any) => b.rating || b.review)
                     .map((b: any) => ({
                         id: b.id,
