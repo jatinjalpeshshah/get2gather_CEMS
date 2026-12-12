@@ -57,7 +57,7 @@ export default function CalendarPage() {
         const fetchBookings = async () => {
             try {
                 const res = await api.get('/bookings/my');
-                setMyBookings(Array.isArray(res.data) ? res.data.map((b: any) => b.event_id) : []);
+                setMyBookings(res.data.map((b: any) => b.event_id));
             } catch (error) {
                 console.error('Failed to fetch bookings:', error);
             }
