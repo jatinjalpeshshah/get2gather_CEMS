@@ -57,7 +57,7 @@ export default function StudentDashboard() {
                 ]);
 
                 setUser(userRes.data);
-                setBookings(bookingsRes.data);
+                setBookings(Array.isArray(bookingsRes.data) ? bookingsRes.data : []);
                 setStats(statsRes.data);
             } catch (error) {
                 console.error('Failed to fetch data:', error);
